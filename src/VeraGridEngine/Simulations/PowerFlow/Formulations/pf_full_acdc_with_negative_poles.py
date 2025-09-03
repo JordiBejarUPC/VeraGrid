@@ -62,6 +62,9 @@ def adv_jacobian(nbus: int,
 
                  k_vsc_imax: IntVec,
 
+                 #PFC Indices
+                 u_e: IntVec,
+
                  # VSC Params
                  alpha1: Vec,
                  alpha2: Vec,
@@ -70,6 +73,9 @@ def adv_jacobian(nbus: int,
                  # HVDC Params
                  hvdc_r: Vec,
                  hvdc_droop: Vec,
+
+                 #PFC Params
+                 d: Vec,
 
                  # Bus Indices
                  i_u_vm: IntVec,
