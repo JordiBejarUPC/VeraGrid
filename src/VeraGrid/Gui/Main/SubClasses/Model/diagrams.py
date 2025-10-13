@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import os
-from typing import List, Tuple, Union, Callable
+from typing import List, Tuple, Union, Callable, Iterable
 
 import networkx as nx
 import numpy as np
@@ -74,9 +74,9 @@ class VideoExportWorker(QtCore.QThread):
 
         self.filename = filename
         self.diagram = diagram
-        self.fps = fps
-        self.start_idx = start_idx
-        self.end_idx = end_idx
+        self.fps: int = fps
+        self.start_idx: int = start_idx
+        self.end_idx: int = end_idx
         self.current_study = current_study
         self.grid_colour_function: Callable[[ALL_EDITORS, str, int, bool], None] = grid_colour_function
 
@@ -273,6 +273,7 @@ class DiagramsMain(CompiledArraysMain):
         self.ui.palette_comboBox.currentTextChanged.connect(self.set_diagrams_palette)
         self.ui.tile_provider_comboBox.currentTextChanged.connect(self.set_diagrams_map_tile_provider)
 
+        # TODO: this lambda calls to colour twice is the simulation is run the first time
         self.ui.available_results_to_color_comboBox.currentTextChanged.connect(lambda: self.colour_diagrams(False))
 
         # sliders
@@ -1231,6 +1232,8 @@ class DiagramsMain(CompiledArraysMain):
         """
         nbus = self.circuit.get_bus_number()
         nbr = self.circuit.get_branch_number(add_vsc=False, add_hvdc=False, add_switch=True)
+        nhvdc = self.circuit.get_hvdc_number()
+        nvsc = self.circuit.get_vsc_number()
 
         bus_active = self.circuit.get_bus_actives(t_idx=t_idx)
         br_active = self.circuit.get_branch_actives(t_idx=t_idx, add_vsc=False, add_hvdc=False, add_switch=True)
@@ -1245,6 +1248,14 @@ class DiagramsMain(CompiledArraysMain):
                                              loadings=np.zeros(nbr, dtype=complex),
                                              br_active=br_active,
                                              hvdc_active=hvdc_active,
+                                             hvdc_loading=np.zeros(nhvdc, dtype=float),
+                                             hvdc_Pf=np.zeros(nhvdc, dtype=float),
+                                             hvdc_Pt=np.zeros(nhvdc, dtype=float),
+                                             vsc_active=vsc_active,
+                                             vsc_loading=np.zeros(nvsc, dtype=float),
+                                             vsc_Pf=np.zeros(nvsc, dtype=float),
+                                             vsc_Pt=np.zeros(nvsc, dtype=float),
+                                             vsc_Qt=np.zeros(nvsc, dtype=float),
                                              use_flow_based_width=use_flow_based_width,
                                              min_branch_width=min_branch_width,
                                              max_branch_width=max_branch_width,
@@ -1896,6 +1907,35 @@ class DiagramsMain(CompiledArraysMain):
                 info_msg(text=f"No buses were found associated with the substations",
                          title="New schematic from substation")
 
+    def add_substation_to_current_diagram(self, substations: List[dev.Substation]):
+        """
+        Add a bus-branch diagram of a particular selection of objects
+        """
+
+        if len(substations) == 0:
+            info_msg(text="No substations selected. Please select some substations",
+                     title="Substations schematic")
+            return
+
+        diagram_widget = self.get_selected_diagram_widget()
+        if not isinstance(diagram_widget, SchematicWidget):
+            self.show_error_toast("The current diagram is not a schematic :(")
+            return
+
+        selected_buses = self.circuit.get_buses_from_objects(elements=substations)
+
+        if len(selected_buses):
+            diagram_widget.add_buses(selected_buses)
+
+            self.show_info_toast(f"Substation added")
+        else:
+            if len(substations) == 1:
+                info_msg(text=f"No buses were found associated with the substation {substations[0].name}",
+                         title="New schematic from substation")
+            else:
+                info_msg(text=f"No buses were found associated with the substations",
+                         title="New schematic from substation")
+
     def create_circuit_stored_diagrams(self):
         """
         Create as Widgets the diagrams stored in the circuit
@@ -2197,7 +2237,7 @@ class DiagramsMain(CompiledArraysMain):
             if isinstance(diagram, (SchematicWidget, GridMapWidget)):
 
                 # declare the allowed file types
-                files_types = "Scalable Vector Graphics (*.svg);;Portable Network Graphics (*.png)"
+                files_types = "Scalable Vector Graphics (*.png);;Portable Network Graphics (*.png)"
 
                 f_name = str(os.path.join(self.project_directory, self.ui.grid_name_line_edit.text()))
 
@@ -2207,8 +2247,8 @@ class DiagramsMain(CompiledArraysMain):
 
                 if filename != "":
                     if 'svg' in type_selected:
-                        if not filename.endswith('.svg'):
-                            filename += ".svg"
+                        if not filename.endswith('.png'):
+                            filename += ".png"
 
                     elif 'png' in type_selected:
                         if not filename.endswith('.png'):
@@ -2302,7 +2342,7 @@ class DiagramsMain(CompiledArraysMain):
 
     def set_big_bus_marker_colours(self,
                                    buses: List[dev.Bus],
-                                   colors: List[type(QtGui.QColor)],
+                                   colors: Iterable[type(QtGui.QColor)],
                                    tool_tips: Union[None, List[str]] = None):
         """
         Set a big marker at the selected buses with the matching colours
@@ -2755,28 +2795,28 @@ class DiagramsMain(CompiledArraysMain):
 
         gf.add_menu_entry(menu=context_menu,
                           text="New schematic",
-                          icon_path=":/Icons/icons/schematic.svg",
+                          icon_path=":/Icons/icons/schematic.png",
                           function_ptr=self.add_complete_bus_branch_diagram)
 
         gf.add_menu_entry(menu=context_menu,
                           text="New schematic from selection",
-                          icon_path=":/Icons/icons/schematic.svg",
+                          icon_path=":/Icons/icons/schematic.png",
                           function_ptr=self.new_bus_branch_diagram_from_selection)
 
         gf.add_menu_entry(menu=context_menu,
                           text="New map",
-                          icon_path=":/Icons/icons/map (add).svg",
+                          icon_path=":/Icons/icons/map (add).png",
                           function_ptr=lambda: self.add_map_diagram(True))
 
         gf.add_menu_entry(menu=context_menu,
                           text="Duplicate",
-                          icon_path=":/Icons/icons/copy.svg",
+                          icon_path=":/Icons/icons/copy.png",
                           function_ptr=self.duplicate_diagram)
 
         context_menu.addSeparator()
         gf.add_menu_entry(menu=context_menu,
                           text="Remove",
-                          icon_path=":/Icons/icons/delete3.svg",
+                          icon_path=":/Icons/icons/delete3.png",
                           function_ptr=self.remove_diagram)
 
         # Convert global position to local position of the list widget

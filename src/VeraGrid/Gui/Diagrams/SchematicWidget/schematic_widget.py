@@ -8,7 +8,7 @@ import os
 import json
 import numpy as np
 import pandas as pd
-from typing import List, Set, Dict, Union, Tuple, TYPE_CHECKING, cast
+from typing import List, Set, Dict, Union, Tuple, TYPE_CHECKING
 from collections.abc import Callable
 from warnings import warn
 import networkx as nx
@@ -41,7 +41,8 @@ from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
 from VeraGridEngine.Devices.Diagrams.graphic_location import GraphicLocation
 from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_ts_results import PowerFlowTimeSeriesResults
-from VeraGridEngine.enumerations import DeviceType, ResultTypes, TerminalType, BusGraphicType
+from VeraGridEngine.Topology.VoltageLevels.common_functions import transform_bus_to_connectivity_grid
+from VeraGridEngine.enumerations import DeviceType, ResultTypes, BusGraphicType
 from VeraGridEngine.basic_structures import Vec, CxVec, IntVec, Logger
 
 from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import BarTerminalItem, RoundTerminalItem
@@ -58,7 +59,6 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics import VscGraph
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.upfc_graphics import UpfcGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.series_reactance_graphics import SeriesReactanceGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.switch_graphics import SwitchGraphicItem
-from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics import Transformer3WGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.generator_graphics import GeneratorGraphicItem
 from VeraGrid.Gui.Diagrams.generic_graphics import ACTIVE, GenericDiagramWidget
@@ -124,7 +124,7 @@ class SchematicLibraryModel(QStandardItemModel):
         :return:
         """
         _icon = QIcon()
-        _icon.addPixmap(QPixmap(f":/Icons/icons/{icon_name}.svg"))
+        _icon.addPixmap(QPixmap(f":/Icons/icons/{icon_name}.png"))
         _item = QStandardItem(_icon, name)
         _item.setToolTip(f"Drag & drop {name} into the schematic")
         self.appendRow(_item)
@@ -304,6 +304,36 @@ class CustomGraphicsView(QGraphicsView):
         :return:
         """
         super().contextMenuEvent(event)
+
+
+def is_bus_terminal(arriving_widget: Union[BarTerminalItem, RoundTerminalItem, QGraphicsItem]) -> bool:
+    """
+    Check if the terminal is a bus terminal
+    :param arriving_widget:
+    :return: True / False
+    """
+    if isinstance(arriving_widget, BusGraphicItem):
+        return True
+    else:
+        return isinstance(arriving_widget.parent, BusGraphicItem)
+
+
+def is_tr3_terminal(arriving_widget: Union[BarTerminalItem, RoundTerminalItem, QGraphicsItem]) -> bool:
+    """
+    Check if the terminal is a 3-winding transformer terminal
+    :param arriving_widget:
+    :return: True / False
+    """
+    return isinstance(arriving_widget.parent, Transformer3WGraphicItem)
+
+
+def is_vsc3_terminal(arriving_widget: Union[BarTerminalItem, RoundTerminalItem, QGraphicsItem]) -> bool:
+    """
+    Check if the terminal is a 3-terminal VSC terminal
+    :param arriving_widget:
+    :return: True / False
+    """
+    return isinstance(arriving_widget.parent, VscGraphicItem3Term)
 
 
 class SchematicWidget(BaseDiagramWidget):
@@ -1168,70 +1198,229 @@ class SchematicWidget(BaseDiagramWidget):
             items = self.diagram_scene.items(event.scenePos())  # get the widgets at the mouse position
 
             for arriving_widget in items:
+
                 if isinstance(arriving_widget,
-                              Union[BarTerminalItem, RoundTerminalItem]):  # arriving to a bus or bus-bar
+                              Union[BarTerminalItem, RoundTerminalItem]):
+                    # arriving to a bus or bus-bar
+
+                    # if arriving_widget.get_parent() is not self.started_branch.get_terminal_from_parent():
+                    #     # forbid connecting to itself
+                    #
+                    #     # Check if starting from VSC terminal
+                    #     # if isinstance(self.started_branch.get_terminal_from(), RoundTerminalItem) \
+                    #     #         and isinstance(self.started_branch.get_terminal_from_parent(), VscGraphicItem3Term):
+                    #
+                    #     if (isinstance(self.started_branch.get_terminal_from_parent(), VscGraphicItem3Term)
+                    #             or isinstance(arriving_widget.get_parent(), VscGraphicItem3Term)):
+                    #
+                    #         target_object = arriving_widget.parent.api_object
+                    #
+                    #         # Create the visual line
+                    #         conn_line = LineGraphicTemplateItem(
+                    #             from_port=self.started_branch.get_terminal_from(),
+                    #             to_port=arriving_widget,
+                    #             editor=self)
+                    #
+                    #         # Set the connection in the VSC graphics/API
+                    #         if isinstance(target_object, Bus):
+                    #             success = self.started_branch.get_terminal_from_parent().assign_bus_to_vsc(
+                    #                 terminal_vsc=self.started_branch.get_terminal_from(),
+                    #                 bus_vsc=arriving_widget
+                    #             )
+                    #
+                    #         elif isinstance(target_object, VSC):
+                    #             success = arriving_widget.get_parent().assign_bus_to_vsc(
+                    #                 terminal_vsc=arriving_widget,
+                    #                 bus_vsc=self.started_branch.get_terminal_from()
+                    #             )
+                    #         else:
+                    #             success = False
+                    #
+                    #         if success:
+                    #             self.add_to_scene(conn_line)
+                    #
+                    #         self._remove_from_scene(self.started_branch)
+                    #
+                    #         self.started_branch = None
+                    #
+                    #         break  # Exit the inner loop once connection is handled
+                    #
+                    #     else:
+                    #         pass
+                    #
+                    #     # --- Handle VSC Terminal Connection --- END
+                    #
+                    #     # Set the target port for the temporary line *after* VSC check
+                    #     # if self.started_branch: # Check if it wasn't already cleared by VSC logic
+                    #     self.started_branch.set_to_port(arriving_widget)
+                    #
+                    #     if self.started_branch.connected_between_buses():  # electrical branch between electrical buses
+                    #
+                    #         # if self.started_branch.should_be_a_converter():
+                    #         #     # different DC status -> VSC
+                    #
+                    #         #     self.create_vsc(bus_from=self.started_branch.get_bus_from(),
+                    #         #                     bus_to=self.started_branch.get_bus_to(),
+                    #         #                     from_port=self.started_branch.get_terminal_from(),
+                    #         #                     to_port=self.started_branch.get_terminal_to())
+                    #
+                    #         if self.started_branch.should_be_a_dc_line():
+                    #             # both buses are DC
+                    #
+                    #             self.create_dc_line(bus_from=self.started_branch.get_bus_from(),
+                    #                                 bus_to=self.started_branch.get_bus_to(),
+                    #                                 from_port=self.started_branch.get_terminal_from(),
+                    #                                 to_port=self.started_branch.get_terminal_to())
+                    #
+                    #         elif self.started_branch.should_be_a_transformer():
+                    #
+                    #             self.create_transformer(bus_from=self.started_branch.get_bus_from(),
+                    #                                     bus_to=self.started_branch.get_bus_to(),
+                    #                                     from_port=self.started_branch.get_terminal_from(),
+                    #                                     to_port=self.started_branch.get_terminal_to())
+                    #
+                    #         else:
+                    #
+                    #             self.create_line(bus_from=self.started_branch.get_bus_from(),
+                    #                              bus_to=self.started_branch.get_bus_to(),
+                    #                              from_port=self.started_branch.get_terminal_from(),
+                    #                              to_port=self.started_branch.get_terminal_to())
+                    #
+                    #     elif self.started_branch.conneted_between_tr3_and_bus():
+                    #
+                    #         tr3_graphic_object: Transformer3WGraphicItem = self.started_branch.get_from_graphic_object()
+                    #
+                    #         if self.started_branch.is_to_port_a_bus():
+                    #             # if the bus "from" is the TR3W, the "to" is the bus
+                    #             bus = self.started_branch.get_bus_to()
+                    #         else:
+                    #             raise Exception('Nor the from or to connection points are a bus!')
+                    #
+                    #         i = tr3_graphic_object.get_connection_winding(
+                    #             from_port=self.started_branch.get_terminal_from(),
+                    #             to_port=self.started_branch.get_terminal_to()
+                    #         )
+                    #
+                    #         if tr3_graphic_object.connection_lines[i] is None:
+                    #             winding = tr3_graphic_object.api_object.get_winding(i)
+                    #
+                    #             winding_graphics = self.create_winding(
+                    #                 from_port=self.started_branch.get_terminal_from(),
+                    #                 to_port=self.started_branch.get_terminal_to(),
+                    #                 api_object=winding
+                    #             )
+                    #
+                    #             if winding not in self.circuit.windings:
+                    #                 self.circuit.add_winding(winding)
+                    #
+                    #             tr3_graphic_object.set_connection(i=i,
+                    #                                               bus=bus,
+                    #                                               conn=winding_graphics,
+                    #                                               set_voltage=True)
+                    #
+                    #     elif self.started_branch.connected_between_bus_and_tr3():
+                    #
+                    #         tr3_graphic_object = self.started_branch.get_to_graphic_object()
+                    #
+                    #         if self.started_branch.is_from_port_a_bus():
+                    #             # if the bus "to" is the TR3W, the "from" is the bus
+                    #             bus = self.started_branch.get_bus_from()
+                    #         else:
+                    #             raise Exception('Nor the from or to connection points are a bus!')
+                    #
+                    #         i = tr3_graphic_object.get_connection_winding(
+                    #             from_port=self.started_branch.get_terminal_from(),
+                    #             to_port=self.started_branch.get_terminal_to()
+                    #         )
+                    #
+                    #         if tr3_graphic_object.connection_lines[i] is None:
+                    #
+                    #             winding = tr3_graphic_object.api_object.get_winding(i)
+                    #
+                    #             winding_graphics = self.create_winding(
+                    #                 from_port=self.started_branch.get_terminal_from(),
+                    #                 to_port=self.started_branch.get_terminal_to(),
+                    #                 api_object=winding)
+                    #
+                    #             if winding not in self.circuit.windings:
+                    #                 self.circuit.add_winding(winding)
+                    #
+                    #             tr3_graphic_object.set_connection(i=i,
+                    #                                               bus=bus,
+                    #                                               conn=winding_graphics,
+                    #                                               set_voltage=True)
+                    #
+                    #     elif self.started_branch.connected_between_fluid_nodes():  # fluid path
+                    #
+                    #         self.create_fluid_path(source=self.started_branch.get_fluid_node_from(),
+                    #                                target=self.started_branch.get_fluid_node_to(),
+                    #                                from_port=self.started_branch.get_terminal_from(),
+                    #                                to_port=self.started_branch.get_terminal_to())
+                    #
+                    #     elif self.started_branch.connected_between_fluid_node_and_bus():
+                    #
+                    #         # electrical bus
+                    #         bus = self.started_branch.get_bus_to()
+                    #
+                    #         # check if the fluid node has a bus
+                    #         fn = self.started_branch.get_fluid_node_from()
+                    #
+                    #         if fn.bus is None:
+                    #             # the fluid node does not have a bus, make one
+                    #             fn_bus = Bus(fn.name, Vnom=bus.Vnom)
+                    #             self.circuit.add_bus(fn_bus)
+                    #             fn.bus = fn_bus
+                    #         else:
+                    #             fn_bus = fn.bus
+                    #
+                    #         self.create_line(bus_from=fn_bus,
+                    #                          bus_to=bus,
+                    #                          from_port=self.started_branch.get_terminal_from(),
+                    #                          to_port=self.started_branch.get_terminal_to())
+                    #
+                    #     elif self.started_branch.connected_between_bus_and_fluid_node():
+                    #         # electrical bus
+                    #         bus = self.started_branch.get_bus_from()
+                    #
+                    #         # check if the fluid node has a bus
+                    #         fn = self.started_branch.get_fluid_node_to()
+                    #
+                    #         if fn.bus is None:
+                    #             # the fluid node does not have a bus, make one
+                    #             fn_bus = Bus(fn.name, Vnom=bus.Vnom)
+                    #             self.circuit.add_bus(fn_bus)
+                    #             fn.bus = fn_bus
+                    #         else:
+                    #             fn_bus = fn.bus
+                    #
+                    #         self.create_line(bus_from=bus,
+                    #                          bus_to=fn_bus,
+                    #                          from_port=self.started_branch.get_terminal_from(),
+                    #                          to_port=self.started_branch.get_terminal_to())
+                    #
+                    #
+                    #
+                    #
+                    #     else:
+                    #         warn('unknown connection')
+
+                    # If a VSC connection was made, the temporary line might still be the 'started_branch'
 
                     if arriving_widget.get_parent() is not self.started_branch.get_terminal_from_parent():  # forbid connecting to itself
 
-                        # Check if starting from VSC terminal
-                        # if isinstance(self.started_branch.get_terminal_from(), RoundTerminalItem) \
-                        #         and isinstance(self.started_branch.get_terminal_from_parent(), VscGraphicItem3Term):
-
-                        if isinstance(self.started_branch.get_terminal_from_parent(), VscGraphicItem3Term) \
-                                or isinstance(arriving_widget.get_parent(), VscGraphicItem3Term):
-
-                            target_object = arriving_widget.parent.api_object
-
-                            # Create the visual line
-                            conn_line = LineGraphicTemplateItem(
-                                from_port=self.started_branch.get_terminal_from(),
-                                to_port=arriving_widget,
-                                editor=self)
-
-                            # Set the connection in the VSC graphics/API
-                            if isinstance(target_object, Bus):
-                                success = self.started_branch.get_terminal_from_parent().assign_bus_to_vsc(
-                                    terminal_vsc=self.started_branch.get_terminal_from(),
-                                    bus_vsc=arriving_widget
-                                )
-
-                            elif isinstance(target_object, VSC):
-                                success = arriving_widget.get_parent().assign_bus_to_vsc(
-                                    terminal_vsc=arriving_widget,
-                                    bus_vsc=self.started_branch.get_terminal_from()
-                                )
-                            else:
-                                success = False
-
-                            if success:
-                                self.add_to_scene(conn_line)
-
-                            self._remove_from_scene(self.started_branch)
-
-                            self.started_branch = None
-
-                            break  # Exit the inner loop once connection is handled
-
-                        else:
-                            pass
-
-                        # --- Handle VSC Terminal Connection --- END
-
-                        # Set the target port for the temporary line *after* VSC check
-                        # if self.started_branch: # Check if it wasn't already cleared by VSC logic
                         self.started_branch.set_to_port(arriving_widget)
 
                         if self.started_branch.connected_between_buses():  # electrical branch between electrical buses
 
-                            # if self.started_branch.should_be_a_converter():
-                            #     # different DC status -> VSC
+                            if self.started_branch.should_be_a_converter():
+                                # different DC status -> VSC
 
-                            #     self.create_vsc(bus_from=self.started_branch.get_bus_from(),
-                            #                     bus_to=self.started_branch.get_bus_to(),
-                            #                     from_port=self.started_branch.get_terminal_from(),
-                            #                     to_port=self.started_branch.get_terminal_to())
+                                self.create_vsc_graphics_2term(bus_from=self.started_branch.get_bus_from(),
+                                                               bus_to=self.started_branch.get_bus_to(),
+                                                               from_port=self.started_branch.get_terminal_from(),
+                                                               to_port=self.started_branch.get_terminal_to())
 
-                            if self.started_branch.should_be_a_dc_line():
+                            elif self.started_branch.should_be_a_dc_line():
                                 # both buses are DC
 
                                 self.create_dc_line(bus_from=self.started_branch.get_bus_from(),
@@ -1284,7 +1473,6 @@ class SchematicWidget(BaseDiagramWidget):
                                                                   bus=bus,
                                                                   conn=winding_graphics,
                                                                   set_voltage=True)
-                                # tr3_graphic_object.update_conn()  # create winding
 
                         elif self.started_branch.connected_between_bus_and_tr3():
 
@@ -1317,7 +1505,6 @@ class SchematicWidget(BaseDiagramWidget):
                                                                   bus=bus,
                                                                   conn=winding_graphics,
                                                                   set_voltage=True)
-                                # tr3_graphic_object.update_conn()
 
                         elif self.started_branch.connected_between_fluid_nodes():  # fluid path
 
@@ -1367,13 +1554,65 @@ class SchematicWidget(BaseDiagramWidget):
                                              from_port=self.started_branch.get_terminal_from(),
                                              to_port=self.started_branch.get_terminal_to())
 
+                        elif self.started_branch.connected_between_bus_and_cn():
 
+                            self.create_line(bus_from=self.started_branch.get_bus_from(),
+                                             cn_to=self.started_branch.get_cn_to(),
+                                             from_port=self.started_branch.get_terminal_from(),
+                                             to_port=self.started_branch.get_terminal_to())
 
+                        elif self.started_branch.connected_between_cn_and_bus():
+
+                            self.create_line(bus_to=self.started_branch.get_bus_to(),
+                                             cn_from=self.started_branch.get_cn_from(),
+                                             from_port=self.started_branch.get_terminal_from(),
+                                             to_port=self.started_branch.get_terminal_to())
+
+                        elif self.started_branch.connected_between_cn():
+
+                            self.create_line(cn_from=self.started_branch.get_cn_from(),
+                                             cn_to=self.started_branch.get_cn_to(),
+                                             from_port=self.started_branch.get_terminal_from(),
+                                             to_port=self.started_branch.get_terminal_to())
+
+                        elif self.started_branch.connected_between_busbar_and_bus():
+
+                            self.create_line(cn_from=self.started_branch.get_busbar_from().cn,
+                                             bus_to=self.started_branch.get_bus_to(),
+                                             from_port=self.started_branch.get_terminal_from(),
+                                             to_port=self.started_branch.get_terminal_to())
+
+                        elif self.started_branch.connected_between_bus_and_busbar():
+
+                            self.create_line(bus_from=self.started_branch.get_bus_from(),
+                                             cn_to=self.started_branch.get_busbar_to().cn,
+                                             from_port=self.started_branch.get_terminal_from(),
+                                             to_port=self.started_branch.get_terminal_to())
+
+                        elif self.started_branch.connected_between_busbar_and_cn():
+
+                            self.create_line(cn_from=self.started_branch.get_busbar_from().cn,
+                                             cn_to=self.started_branch.get_cn_to(),
+                                             from_port=self.started_branch.get_terminal_from(),
+                                             to_port=self.started_branch.get_terminal_to())
+
+                        elif self.started_branch.connected_between_cn_and_busbar():
+
+                            self.create_line(cn_from=self.started_branch.get_cn_from(),
+                                             cn_to=self.started_branch.get_busbar_to().cn,
+                                             from_port=self.started_branch.get_terminal_from(),
+                                             to_port=self.started_branch.get_terminal_to())
+
+                        elif self.started_branch.connected_between_busbar():
+
+                            self.create_line(cn_from=self.started_branch.get_busbar_from().cn,
+                                             cn_to=self.started_branch.get_busbar_to().cn,
+                                             from_port=self.started_branch.get_terminal_from(),
+                                             to_port=self.started_branch.get_terminal_to())
 
                         else:
                             warn('unknown connection')
 
-                # If a VSC connection was made, the temporary line might still be the 'started_branch'
                 if self.started_branch is not None:
                     self.started_branch.unregister_port_from()
                     self.started_branch.unregister_port_to()
@@ -1778,7 +2017,7 @@ class SchematicWidget(BaseDiagramWidget):
             image = self.get_image(transparent=False)
             image.save(filename)
 
-        elif extension == '.svg':
+        elif extension == '.png':
             w = self.editor_graphics_view.width()
             h = self.editor_graphics_view.height()
             svg_gen = QSvgGenerator()
@@ -2286,8 +2525,6 @@ class SchematicWidget(BaseDiagramWidget):
                                    editor=self)
         tr3_graphic_object.set_connection(i=2, bus=elm.bus3, conn=conn3, set_voltage=set_voltage)
 
-        # tr3_graphic_object.update_conn()
-
         self.update_diagram_element(device=elm,
                                     x=elm.x,
                                     y=elm.y,
@@ -2570,6 +2807,39 @@ class SchematicWidget(BaseDiagramWidget):
                                 delete_from_db=True)
         else:
             raise Exception("Bus graphics not found! this is likely a bug")
+
+    def convert_hvdc_line_to_vsc_system(self, hvdc_line: HvdcLine):
+        """
+        Convert a HvdcLine to the corresponding VSC-DcLine-VSC system
+        :param hvdc_line: HvdcLine
+        """
+
+        hvdc_graphics: HvdcGraphicItem = self.graphics_manager.query(hvdc_line)
+
+        (ac_bus_1, ac_bus_2,
+         dc_bus_1, dc_bus_2,
+         conv1, conv2, dc_line) = self.circuit.convert_hvdc_line_to_vsc_system(hvdc_line=hvdc_line)
+
+        bus1_graphics = self.diagram.query_point(ac_bus_1)
+        bus2_graphics = self.diagram.query_point(ac_bus_2)
+        dc_graphics_1 = self.add_api_bus(bus=dc_bus_1,
+                                         x0=int(bus1_graphics.x),
+                                         y0=int(bus1_graphics.y),
+                                         injections_by_tpe=dict())
+        dc_graphics_2 = self.add_api_bus(bus=dc_bus_2,
+                                         x0=int(bus2_graphics.x),
+                                         y0=int(bus2_graphics.y),
+                                         injections_by_tpe=dict())
+
+        self.add_to_scene(dc_graphics_1)
+        self.add_to_scene(dc_graphics_2)
+
+        self.add_api_dc_line(dc_line, from_port=dc_graphics_1.terminal, to_port=dc_graphics_2.terminal)
+        self.add_api_vsc(conv1, x=0, y=0)
+        self.add_api_vsc(conv2, x=0, y=0)
+
+        if hvdc_graphics is not None:
+            self._remove_from_scene(hvdc_graphics)
 
     def add_object_to_the_schematic(
             self,
@@ -3340,35 +3610,21 @@ class SchematicWidget(BaseDiagramWidget):
 
                             tooltip += '\nPower (from):\t' + "{:10.4f}".format(vsc_Pf[i]) + ' [MW]'
 
-                            # if vsc_losses is not None:
-                            #     tooltip += '\nPower (to):\t' + "{:10.4f}".format(vsc_Pt[i]) + ' [MW]'
-                            #     tooltip += '\nPower (to):\t' + "{:10.4f}".format(vsc_Qt[i]) + ' [Mvar]'
-                            #     tooltip += '\nLosses: \t\t' + "{:10.4f}".format(vsc_losses[i]) + ' [MW]'
-                            #     graphic_object.set_arrows_with_power(Sf=vsc_Pf[i] + 1j * 0.0,
-                            #                                        St=vsc_Pt[i] + 1j * vsc_Qt[i])
-                            # else:
-                            #     graphic_object.set_arrows_with_power(Sf=vsc_Pf[i] + 1j * 0.0,
-                            #                                        St=-vsc_Pf[i] + 1j * vsc_Qt[i])
-
                             if vsc_Qt is None:
                                 if vsc_losses is not None:
                                     tooltip += '\nPower (to):\t' + "{:10.4f}".format(vsc_Pt[i]) + ' [MW]'
                                     tooltip += '\nLosses: \t\t' + "{:10.4f}".format(vsc_losses[i]) + ' [MW]'
-                                    graphic_object.set_arrows_with_power(Sf=vsc_Pf[i],
-                                                                         St=vsc_Pt[i])
+                                    graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=vsc_Pt[i], Qt=0.0)
                                 else:
-                                    graphic_object.set_arrows_with_power(Sf=vsc_Pf[i],
-                                                                         St=-vsc_Pf[i])
+                                    graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=-vsc_Pf[i], Qt=0.0)
                             else:
                                 if vsc_losses is not None:
                                     tooltip += '\nPower (to):\t' + "{:10.4f}".format(vsc_Pt[i]) + ' [MW]'
                                     tooltip += '\nPower (to):\t' + "{:10.4f}".format(vsc_Qt[i]) + ' [Mvar]'
                                     tooltip += '\nLosses: \t\t' + "{:10.4f}".format(vsc_losses[i]) + ' [MW]'
-                                    graphic_object.set_arrows_with_power(Sf=vsc_Pf[i] + 1j * 0.0,
-                                                                         St=vsc_Pt[i] + 1j * vsc_Qt[i])
+                                    graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=vsc_Pt[i], Qt=vsc_Qt[i])
                                 else:
-                                    graphic_object.set_arrows_with_power(Sf=vsc_Pf[i] + 1j * 0.0,
-                                                                         St=-vsc_Pf[i] + 1j * vsc_Qt[i])
+                                    graphic_object.set_arrows_with_power_vsc(Pf=vsc_Pf[i], Pt=-vsc_Pf[i], Qt=vsc_Qt[i])
 
                             graphic_object.setToolTipText(tooltip)
                             graphic_object.set_colour(color, w, style)
@@ -4455,19 +4711,19 @@ class SchematicWidget(BaseDiagramWidget):
             if idx_bus_list[0][1] == line_graphics.api_object.bus_from:
                 idx, old_bus, old_bus_graphic_item = idx_bus_list[0]
                 idx, new_bus, new_bus_graphic_item = idx_bus_list[1]
-                side = 'f'
+
             elif idx_bus_list[1][1] == line_graphics.api_object.bus_from:
                 idx, new_bus, new_bus_graphic_item = idx_bus_list[0]
                 idx, old_bus, old_bus_graphic_item = idx_bus_list[1]
-                side = 'f'
+
             elif idx_bus_list[0][1] == line_graphics.api_object.bus_to:
                 idx, old_bus, old_bus_graphic_item = idx_bus_list[0]
                 idx, new_bus, new_bus_graphic_item = idx_bus_list[1]
-                side = 't'
+
             elif idx_bus_list[1][1] == line_graphics.api_object.bus_to:
                 idx, new_bus, new_bus_graphic_item = idx_bus_list[0]
                 idx, old_bus, old_bus_graphic_item = idx_bus_list[1]
-                side = 't'
+
             else:
                 error_msg(text="The 'from' or 'to' bus to change has not been selected!",
                           title='Change bus')
@@ -4478,14 +4734,17 @@ class SchematicWidget(BaseDiagramWidget):
                                  title='Change bus')
 
             if ok:
-                if side == 'f':
-                    line_graphics.api_object.bus_from = new_bus
-                    line_graphics.set_from_port(new_bus_graphic_item.get_terminal())
-                elif side == 't':
-                    line_graphics.api_object.bus_to = new_bus
-                    line_graphics.set_to_port(new_bus_graphic_item.get_terminal())
-                else:
-                    raise Exception('Unsupported side value {}'.format(side))
+                new_bus_graphic_item.get_terminal().reassign_terminal(
+                    graphic_obj=line_graphics,
+                    another_terminal=old_bus_graphic_item.get_terminal()
+                )
+
+                line_graphics.api_object.reassign_bus(
+                    old_bus=old_bus,
+                    new_bus=new_bus
+                )
+
+                new_bus_graphic_item.get_terminal().update()
 
         else:
             warning_msg("you must select the origin and destination buses!",
@@ -4592,6 +4851,73 @@ class SchematicWidget(BaseDiagramWidget):
         for i, bus, bus_graphics in self.get_buses():
             bus_graphics.set_position(bus.x, bus.y)
 
+    def add_buses(self, buses: List[Bus] | Set[Bus]):
+        """
+        Draw all elements associated to a group of buses
+        :param buses: List or Set of Buses
+        """
+
+        (buses,
+         lines, dc_lines, transformers2w,
+         transformers3w, windings, hvdc_lines,
+         vsc_converters, upfc_devices,
+         series_reactances, switches,
+         fluid_nodes, fluid_paths) = get_devices_to_expand(circuit=self.circuit, buses=buses, max_level=1)
+
+        # Draw schematic subset
+        diagram = generate_schematic_diagram(buses=list(buses),
+                                             lines=lines,
+                                             dc_lines=dc_lines,
+                                             transformers2w=transformers2w,
+                                             transformers3w=transformers3w,
+                                             windings=windings,
+                                             hvdc_lines=hvdc_lines,
+                                             vsc_devices=vsc_converters,
+                                             upfc_devices=upfc_devices,
+                                             series_reactances=series_reactances,
+                                             switches=switches,
+                                             fluid_nodes=list(fluid_nodes),
+                                             fluid_paths=fluid_paths)
+
+        self.draw_additional_diagram(diagram=diagram)
+
+    def transform_busbar_to_connectivity_grid(self, bus_graphics: BusGraphicItem):
+        """
+        Transform the bus into a grid of buses to be able to compute the bus currents
+        :param bus_graphics: BusGraphicItem
+        """
+
+        # convert a bus into many small buses connected by impedances
+        new_buses, new_lines = transform_bus_to_connectivity_grid(grid=self.circuit,
+                                                                  busbar=bus_graphics.api_object)
+
+        # add the new buses
+        self.add_buses(buses=new_buses)
+
+        # connected branches
+        branch_graphics = bus_graphics.get_associated_branch_graphics()
+
+        # Note: graphical shunts have been added already
+        # the order of the buses matches the order of the branches because the
+        # transformation function already works like that
+        for i, branch_graphic in enumerate(branch_graphics):
+            new_bus_graphic: BusGraphicItem = self.graphics_manager.query(new_buses[i])
+
+            new_bus_graphic.terminal.reassign_terminal(
+                graphic_obj=branch_graphic,
+                another_terminal=bus_graphics.terminal
+            )
+
+            branch_graphic.api_object.reassign_bus(
+                old_bus=bus_graphics.api_object,
+                new_bus=new_bus_graphic.api_object
+            )
+
+            new_bus_graphic.get_terminal().update()
+
+        # Finally delete the old bus
+        self.delete_element_utility_function(device=bus_graphics.api_object)
+
 
 def generate_schematic_diagram(buses: List[Bus],
                                lines: List[Line],
@@ -4611,7 +4937,7 @@ def generate_schematic_diagram(buses: List[Bus],
                                text_func: Union[Callable, None] = None,
                                name='Bus branch diagram') -> SchematicDiagram:
     """
-    Add a elements to the schematic scene
+    Generate diagram with the elements
     :param buses: list of Bus objects
     :param lines: list of Line objects
     :param dc_lines: list of DcLine objects
@@ -4632,6 +4958,65 @@ def generate_schematic_diagram(buses: List[Bus],
     """
 
     diagram = SchematicDiagram(name=name)
+
+    add_to_schematic_diagram(diagram=diagram,
+                             buses=buses,
+                             lines=lines,
+                             dc_lines=dc_lines,
+                             transformers2w=transformers2w,
+                             transformers3w=transformers3w,
+                             windings=windings,
+                             hvdc_lines=hvdc_lines,
+                             vsc_devices=vsc_devices,
+                             upfc_devices=upfc_devices,
+                             series_reactances=series_reactances,
+                             switches=switches,
+                             fluid_nodes=fluid_nodes,
+                             fluid_paths=fluid_paths,
+                             explode_factor=explode_factor,
+                             prog_func=prog_func,
+                             text_func=text_func)
+
+    return diagram
+
+
+def add_to_schematic_diagram(diagram: SchematicDiagram,
+                             buses: List[Bus],
+                             lines: List[Line],
+                             dc_lines: List[DcLine],
+                             transformers2w: List[Transformer2W],
+                             transformers3w: List[Transformer3W],
+                             windings: List[Winding],
+                             hvdc_lines: List[HvdcLine],
+                             vsc_devices: List[VSC],
+                             upfc_devices: List[UPFC],
+                             series_reactances: List[SeriesReactance],
+                             switches: List[Switch],
+                             fluid_nodes: List[FluidNode],
+                             fluid_paths: List[FluidPath],
+                             explode_factor=1.0,
+                             prog_func: Union[Callable, None] = None,
+                             text_func: Union[Callable, None] = None, ) -> SchematicDiagram:
+    """
+    Add a elements to the diagram
+    :param diagram: SchematicDiagram
+    :param buses: list of Bus objects
+    :param lines: list of Line objects
+    :param dc_lines: list of DcLine objects
+    :param transformers2w: list of Transformer Objects
+    :param transformers3w: list of Transformer3W Objects
+    :param windings: list of Winding objects
+    :param hvdc_lines: list of HvdcLine objects
+    :param vsc_devices: list Vsc objects
+    :param upfc_devices: List of UPFC devices
+    :param series_reactances: List of SeriesReactance
+    :param switches: List of Switch
+    :param fluid_nodes: List of FluidNode
+    :param fluid_paths: List of FluidPath
+    :param explode_factor: factor of "explosion": Separation of the nodes factor
+    :param prog_func: progress report function
+    :param text_func: Text report function
+    """
 
     # first create the buses
     if text_func is not None:
@@ -4739,7 +5124,7 @@ List[FluidPath]]:
     bus_dict = circuit.get_bus_index_dict()
 
     # get all Branches
-    all_branches = circuit.get_branches() + circuit.get_switches()
+    all_branches = circuit.get_branches(add_vsc=True, add_hvdc=True, add_switch=True)
     branch_dict = {b: i for i, b in enumerate(all_branches)}
 
     # create a pool of buses

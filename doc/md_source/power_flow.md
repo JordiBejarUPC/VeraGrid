@@ -85,13 +85,13 @@ Using the simplified API:
 
 ```python
 import os
-import VeraGridEngine as gce
+import VeraGridEngine as vg
 
 folder = os.path.join('..', 'Grids_and_profiles', 'grids')
 fname = os.path.join(folder, 'IEEE39_1W.veragrid')
-main_circuit = gce.open_file(fname)
+main_circuit = vg.open_file(fname)
 
-results = gce.power_flow(main_circuit)
+results = vg.power_flow(main_circuit)
 
 print(main_circuit.name)
 print('Converged:', results.converged, 'error:', results.error)
@@ -103,14 +103,14 @@ Using the more complex library objects:
 
 ```python
 import os
-import VeraGridEngine as gce
+import VeraGridEngine as vg
 
 folder = os.path.join('..', 'Grids_and_profiles', 'grids')
 fname = os.path.join(folder, 'IEEE14_from_raw.veragrid')
-main_circuit = gce.open_file(fname)
+main_circuit = vg.open_file(fname)
 
-options = gce.PowerFlowOptions(gce.SolverType.NR, verbose=False)
-power_flow = gce.PowerFlowDriver(main_circuit, options)
+options = vg.PowerFlowOptions(vg.SolverType.NR, verbose=False)
+power_flow = vg.PowerFlowDriver(main_circuit, options)
 power_flow.run()
 
 print(main_circuit.name)
@@ -167,11 +167,35 @@ Branch results:
 5_6_1    44.087319  12.470682  -44.087319  -8.049520  4408731875605.579102 0.000000  4.421161
 ```
 
+Getting the Jacobian:
+
+```python
+import os
+import VeraGridEngine as vg
+from VeraGridEngine.Simulations.Derivatives.ac_jacobian import AC_jacobian
+
+folder = os.path.join('..', 'Grids_and_profiles', 'grids')
+fname = os.path.join(folder, 'IEEE39_1W.veragrid')
+main_circuit = vg.open_file(fname)
+
+nc = vg.compile_numerical_circuit_at(circuit=main_circuit)
+
+adm = nc.get_admittance_matrices()
+sim = nc.get_simulation_indices()
+
+J = AC_jacobian(
+    Ybus=adm.Ybus,
+    V=nc.bus_data.Vbus, # The voltage initla guess, substitute by any other compatible voltage
+    pvpq=sim.no_slack, 
+    pq=sim.pq
+)
+```
+
 
 ## Benchmark
 
 
-### Running Matpower grids
+### Matpower grids
 
 ![VeraGrid](figures/n_buses_vs_time.png)
 
@@ -407,7 +431,12 @@ and finally to compute the x-axis interception of this tangent line.
 As shown in the following figure, the $x_1$ interception will typically be a better approximation to the
 function's real zero $x_n$ than the initial guess $x_0$, and the method can be iterated.
 
-![Newton-Raphson Method](figures/3ph_newton_raphson.png "Newton-Raphson Method")
+<div style="text-align: center;">
+    <img src="https://github.com/SanPen/VeraGrid/blob/master/doc/md_source/figures/3ph_newton_raphson.png?raw=true"
+    alt="Newton-Raphson Method"
+    title="Newton-Raphson Method"
+    width="75%"/>
+</div>
 
 If a function $y=f(x)$ is expanded about an operating point $x_0$ using a Taylor series expansion and ignoring all
 terms of higher order than 1, the following equation can be obtained:
@@ -509,7 +538,12 @@ Considering a simple example of two buses connected through a line that only has
 cannot exist at the second bus. Therefore, the bus mask will contain a zero in that position, effectively removing the
 corresponding rows and columns from the admittance matrix:
 
-![Bus Mask](figures/3ph_mask.png "Bus Mask")
+<div style="text-align: center;">
+    <img src="https://github.com/SanPen/VeraGrid/blob/master/doc/md_source/figures/3ph_mask.png?raw=true"
+    alt="Bus Mask"
+    title="Bus Mask"
+    width="90%"/>
+</div>
 
 Naturally, the bus mask must also be applied to the voltage vector at each bus in order to eliminate the entries
 corresponding to non-existent buses:
@@ -538,7 +572,12 @@ To validate the implementation in VeraGrid of the three-phase power flow algorit
 been selected as a reference benchmark. This distribution system model, published by the IEEE Distribution System
 Analysis Subcommittee, represents a typical North American urban radial distribution network.
 
-![IEEE 13 Node Test Feeder](figures/3ph_IEEE_13_Node_Test_Feeder.png "IEEE 13 Node Test Feeder")
+<div style="text-align: center;">
+    <img src="https://github.com/SanPen/VeraGrid/blob/master/doc/md_source/figures/3ph_IEEE_13_Node_Test_Feeder.png?raw=true"
+    alt="IEEE 13 Node Test Feeder"
+    title="IEEE 13 Node Test Feeder"
+    width="99%"/>
+</div>
 
 The network, depicted in the figure above, includes a variety of distribution elements such as:
 
@@ -944,23 +983,59 @@ gce.save_file(grid, "IEEE 13 Node Test Feeder.veragrid")
 #### Phase A
 
 Voltage magnitude:
-![Phase A Voltage Magnitude](figures/3ph_U_a_results.png "Phase A Voltage Magnitude")
+
+<div style="text-align: center;">
+    <img src="https://github.com/SanPen/VeraGrid/blob/master/doc/md_source/figures/3ph_U_a_results.png?raw=true"
+    alt="Phase A Voltage Magnitude"
+    title="Phase A Voltage Magnitude"
+    width="75%"/>
+</div>
 
 Voltage angle:
-![Phase A Voltage Angle](figures/3ph_delta_a_results.png "Phase A Voltage Angle")
+
+<div style="text-align: center;">
+    <img src="https://github.com/SanPen/VeraGrid/blob/master/doc/md_source/figures/3ph_delta_a_results.png?raw=true"
+    alt="Phase A Voltage Angle"
+    title="Phase A Voltage Angle"
+    width="75%"/>
+</div>
 
 #### Phase B:
 
 Voltage magnitude:
-![Phase A Voltage Magnitude](figures/3ph_U_b_results.png "Phase A Voltage Magnitude")
+
+<div style="text-align: center;">
+    <img src="https://github.com/SanPen/VeraGrid/blob/master/doc/md_source/figures/3ph_U_b_results.png?raw=true"
+    alt="Phase B Voltage Magnitude"
+    title="Phase B Voltage Magnitude"
+    width="75%"/>
+</div>
 
 Voltage angle:
-![Phase A Voltage Angle](figures/3ph_delta_b_results.png "Phase A Voltage Angle")
+
+<div style="text-align: center;">
+    <img src="https://github.com/SanPen/VeraGrid/blob/master/doc/md_source/figures/3ph_delta_b_results.png?raw=true"
+    alt="Phase B Voltage Angle"
+    title="Phase B Voltage Angle"
+    width="75%"/>
+</div>
 
 #### Phase C:
 
 Voltage magnitude:
-![Phase A Voltage Magnitude](figures/3ph_U_c_results.png "Phase A Voltage Magnitude")
+
+<div style="text-align: center;">
+    <img src="https://github.com/SanPen/VeraGrid/blob/master/doc/md_source/figures/3ph_U_c_results.png?raw=true"
+    alt="Phase C Voltage Magnitude"
+    title="Phase C Voltage Magnitude"
+    width="75%"/>
+</div>
 
 Voltage angle:
-![Phase A Voltage Angle](figures/3ph_delta_c_results.png "Phase A Voltage Angle")
+
+<div style="text-align: center;">
+    <img src="https://github.com/SanPen/VeraGrid/blob/master/doc/md_source/figures/3ph_delta_c_results.png?raw=true"
+    alt="Phase C Voltage Angle"
+    title="Phase C Voltage Angle"
+    width="75%"/>
+</div>

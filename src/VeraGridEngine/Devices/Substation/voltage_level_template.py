@@ -2,9 +2,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+from __future__ import annotations
 
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
-from VeraGridEngine.enumerations import DeviceType, SubstationTypes
+from VeraGridEngine.enumerations import DeviceType, VoltageLevelTypes
 
 
 class VoltageLevelTemplate(EditableDevice):
@@ -25,21 +26,17 @@ class VoltageLevelTemplate(EditableDevice):
                                 idtag=idtag,
                                 device_type=device_type)
 
-        self.vl_type: SubstationTypes = SubstationTypes.SingleBar
+        self.vl_type: VoltageLevelTypes = VoltageLevelTypes.SingleBar
         self.voltage: float = voltage
-        self.n_line_positions: int = 0
-        self.n_transformer_positions: int = 0
+        self.n_bays: int = 1
         self.add_disconnectors: bool = False
 
-        self.register(key='vl_type', units='', tpe=SubstationTypes, definition='Voltage level type', editable=True)
+        self.register(key='vl_type', units='', tpe=VoltageLevelTypes, definition='Voltage level type', editable=True)
 
         self.register(key='voltage', units='KV', tpe=float, definition='Voltage.', editable=True)
 
-        self.register(key='n_line_positions', units='', tpe=int,
-                      definition='Number of line positions to add.', editable=True)
-
-        self.register(key='n_transformer_positions', units='', tpe=int,
-                      definition='Number of transformer positions to add.', editable=True)
+        self.register(key='n_bays', units='', tpe=int,
+                      definition='Number of bays or modules to add.', editable=True)
 
         self.register(key='add_disconnectors', units='', tpe=bool,
                       definition='Add disconnectors additionally to the circuit breakers', editable=True)

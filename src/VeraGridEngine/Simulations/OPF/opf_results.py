@@ -6,6 +6,8 @@
 
 import numpy as np
 import pandas as pd
+from matplotlib import pyplot as plt
+import matplotlib.colors as plt_colors
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsTemplate
 from VeraGridEngine.basic_structures import IntVec, Vec, StrVec, CxVec
@@ -66,7 +68,8 @@ class OptimalPowerFlowResults(ResultsTemplate):
 
                                                     ResultTypes.BatteryResults: [ResultTypes.BatteryPower],
 
-                                                    ResultTypes.LoadResults: [ResultTypes.LoadShedding,
+                                                    ResultTypes.LoadResults: [ResultTypes.LoadPower,
+                                                                              ResultTypes.LoadShedding,
                                                                               ResultTypes.LoadSheddingCost],
 
                                                     ResultTypes.BranchResults: [ResultTypes.BranchActivePowerFrom,
@@ -89,7 +92,10 @@ class OptimalPowerFlowResults(ResultsTemplate):
                                                                               ResultTypes.ActivePowerFlowPerArea,
                                                                               ResultTypes.LossesPerArea,
                                                                               ResultTypes.LossesPercentPerArea,
-                                                                              ResultTypes.LossesPerGenPerArea]
+                                                                              ResultTypes.LossesPerGenPerArea],
+                                                    ResultTypes.SpecialPlots: [
+                                                        ResultTypes.BusVoltagePolarPlot
+                                                    ]
                                                     },
                                  time_array=None,
                                  clustering_results=None,
@@ -124,6 +130,7 @@ class OptimalPowerFlowResults(ResultsTemplate):
         self.Sbus = np.zeros(n, dtype=complex)
         self.bus_shadow_prices = np.zeros(n, dtype=float)
 
+        self.load_power = np.zeros(nload, dtype=float)
         self.load_shedding = np.zeros(nload, dtype=float)
         self.load_shedding_cost = np.zeros(nload, dtype=float)
 
@@ -195,6 +202,7 @@ class OptimalPowerFlowResults(ResultsTemplate):
         self.register(name='Sbus', tpe=CxVec)
         self.register(name='bus_shadow_prices', tpe=Vec)
 
+        self.register(name='load_power', tpe=Vec)
         self.register(name='load_shedding', tpe=Vec)
         self.register(name='load_shedding_cost', tpe=Vec)
 
@@ -482,6 +490,18 @@ class OptimalPowerFlowResults(ResultsTemplate):
                                 xlabel='',
                                 units='(deg)')
 
+        elif result_type == ResultTypes.LoadPower:
+
+            return ResultsTable(data=self.load_power,
+                                index=self.load_names,
+                                idx_device_type=DeviceType.LoadLikeDevice,
+                                columns=[result_type.value],
+                                cols_device_type=DeviceType.NoDevice,
+                                title=str(result_type.value),
+                                ylabel='(MW)',
+                                xlabel='',
+                                units='(MW)')
+
         elif result_type == ResultTypes.LoadShedding:
 
             return ResultsTable(data=self.load_shedding,
@@ -735,6 +755,31 @@ class OptimalPowerFlowResults(ResultsTemplate):
                                 cols_device_type=DeviceType.AreaDevice,
                                 title=str(result_type.value),
                                 units='(MW)')
+
+        elif result_type == ResultTypes.BusVoltagePolarPlot:
+            vm = np.abs(self.voltage)
+            va = np.angle(self.voltage, deg=True)
+            va_rad = np.angle(self.voltage, deg=False)
+            data = np.c_[vm, va]
+
+            if self.plotting_allowed():
+                plt.ion()
+                color_norm = plt_colors.LogNorm()
+                fig = plt.figure(figsize=(8, 6))
+                ax3 = plt.subplot(1, 1, 1, projection='polar')
+                sc3 = ax3.scatter(va_rad, vm, c=vm, norm=color_norm)
+                fig.suptitle(result_type.value)
+                plt.tight_layout()
+                plt.show()
+
+            return ResultsTable(data=data,
+                                index=self.bus_names,
+                                idx_device_type=DeviceType.BusDevice,
+                                columns=np.array(['Voltage module', 'Voltage angle (deg)']),
+                                cols_device_type=DeviceType.NoDevice,
+                                title=result_type.value,
+                                ylabel='(p.u., deg)',
+                                units='(p.u., deg)')
 
         else:
             raise Exception('Result type not understood:' + str(result_type))

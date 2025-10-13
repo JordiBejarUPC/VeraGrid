@@ -41,9 +41,12 @@
 |technologies            |AssociationsList        |p.u.   |False    |         |List of technologies                                                      |False      |       |
 |scalable                |bool                    |       |False    |         |Is the injection scalable?                                                |False      |       |
 |shift_key               |float                   |       |False    |         |Shift key for net transfer capacity                                       |True       |       |
+|longitude               |float                   |deg    |False    |         |longitude of the injection.                                               |False      |       |
+|latitude                |float                   |deg    |False    |         |latitude of the injection.                                                |False      |       |
 |use_kw                  |bool                    |       |False    |         |Consider the injections in kW and kVAr?                                   |False      |       |
 |conn                    |enum ShuntConnectionType|       |False    |         |Connection type for 3-phase studies                                       |False      |       |
 |rms_model               |DynamicModuleHost       |       |False    |         |RMS dynamic model                                                         |False      |       |
+|bus_pos                 |int                     |       |False    |         |Aid to locate devices on a busbar                                         |False      |       |
 |control_bus             |Bus                     |       |False    |         |Control bus                                                               |True       |       |
 |P                       |float                   |MW     |False    |         |Active power                                                              |True       |       |
 |Pmin                    |float                   |MW     |False    |         |Minimum active power. Used in OPF.                                        |True       |       |
@@ -113,6 +116,8 @@
 |group                   |Branch group       |     |False    |         |Group where this branch belongs                                                                                                                                                                                                         |False      |       |
 |color                   |str                |     |False    |         |Color to paint the element in the map diagram                                                                                                                                                                                           |False      |       |
 |rms_model               |DynamicModuleHost  |     |False    |         |RMS dynamic model                                                                                                                                                                                                                       |False      |       |
+|bus_from_pos            |int                |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                       |False      |       |
+|bus_to_pos              |int                |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                       |False      |       |
 |R                       |float              |p.u. |False    |         |Total positive sequence resistance.                                                                                                                                                                                                     |False      |       |
 |X                       |float              |p.u. |False    |         |Total positive sequence reactance.                                                                                                                                                                                                      |False      |       |
 |B                       |float              |p.u. |False    |         |Total positive sequence shunt susceptance.                                                                                                                                                                                              |False      |       |
@@ -279,9 +284,12 @@
 |technologies       |AssociationsList        |p.u.        |False    |         |List of technologies                                                 |False      |       |
 |scalable           |bool                    |            |False    |         |Is the injection scalable?                                           |False      |       |
 |shift_key          |float                   |            |False    |         |Shift key for net transfer capacity                                  |True       |       |
+|longitude          |float                   |deg         |False    |         |longitude of the injection.                                          |False      |       |
+|latitude           |float                   |deg         |False    |         |latitude of the injection.                                           |False      |       |
 |use_kw             |bool                    |            |False    |         |Consider the injections in kW and kVAr?                              |False      |       |
 |conn               |enum ShuntConnectionType|            |False    |         |Connection type for 3-phase studies                                  |False      |       |
 |rms_model          |DynamicModuleHost       |            |False    |         |RMS dynamic model                                                    |False      |       |
+|bus_pos            |int                     |            |False    |         |Aid to locate devices on a busbar                                    |False      |       |
 |G                  |float                   |MW          |False    |         |Active power                                                         |True       |       |
 |G0                 |float                   |MW          |False    |         |Zero sequence active power of the impedance component at V=1.0 p.u.  |True       |       |
 |Ga                 |float                   |MW          |False    |         |Active power                                                         |True       |       |
@@ -346,9 +354,12 @@
 |technologies       |AssociationsList        |p.u. |False    |         |List of technologies                                  |False      |       |
 |scalable           |bool                    |     |False    |         |Is the injection scalable?                            |False      |       |
 |shift_key          |float                   |     |False    |         |Shift key for net transfer capacity                   |True       |       |
+|longitude          |float                   |deg  |False    |         |longitude of the injection.                           |False      |       |
+|latitude           |float                   |deg  |False    |         |latitude of the injection.                            |False      |       |
 |use_kw             |bool                    |     |False    |         |Consider the injections in kW and kVAr?               |False      |       |
 |conn               |enum ShuntConnectionType|     |False    |         |Connection type for 3-phase studies                   |False      |       |
 |rms_model          |DynamicModuleHost       |     |False    |         |RMS dynamic model                                     |False      |       |
+|bus_pos            |int                     |     |False    |         |Aid to locate devices on a busbar                     |False      |       |
 |Ir                 |float                   |MW   |False    |         |Active power of the current component at V=1.0 p.u.   |True       |       |
 |Ir1                |float                   |MW   |False    |         |Active power of the current component at V=1.0 p.u.   |True       |       |
 |Ir2                |float                   |MW   |False    |         |Active power of the current component at V=1.0 p.u.   |True       |       |
@@ -389,6 +400,8 @@
 |group                   |Branch group       |     |False    |         |Group where this branch belongs                                                                                            |False      |       |
 |color                   |str                |     |False    |         |Color to paint the element in the map diagram                                                                              |False      |       |
 |rms_model               |DynamicModuleHost  |     |False    |         |RMS dynamic model                                                                                                          |False      |       |
+|bus_from_pos            |int                |     |False    |         |Aid to locate devices on a busbar                                                                                          |False      |       |
+|bus_to_pos              |int                |     |False    |         |Aid to locate devices on a busbar                                                                                          |False      |       |
 |R                       |float              |p.u. |False    |         |Total positive sequence resistance.                                                                                        |False      |       |
 |length                  |float              |km   |False    |         |Length of the line (not used for calculation)                                                                              |False      |       |
 |r_fault                 |float              |p.u. |False    |         |Resistance of the mid-line fault.Used in short circuit studies.                                                            |False      |       |
@@ -436,9 +449,12 @@
 |technologies         |AssociationsList        |p.u.   |False    |         |List of technologies                                                     |False      |       |
 |scalable             |bool                    |       |False    |         |Is the injection scalable?                                               |False      |       |
 |shift_key            |float                   |       |False    |         |Shift key for net transfer capacity                                      |True       |       |
+|longitude            |float                   |deg    |False    |         |longitude of the injection.                                              |False      |       |
+|latitude             |float                   |deg    |False    |         |latitude of the injection.                                               |False      |       |
 |use_kw               |bool                    |       |False    |         |Consider the injections in kW and kVAr?                                  |False      |       |
 |conn                 |enum ShuntConnectionType|       |False    |         |Connection type for 3-phase studies                                      |False      |       |
 |rms_model            |DynamicModuleHost       |       |False    |         |RMS dynamic model                                                        |False      |       |
+|bus_pos              |int                     |       |False    |         |Aid to locate devices on a busbar                                        |False      |       |
 |P                    |float                   |MW     |False    |         |Active power                                                             |True       |       |
 |Pa                   |float                   |MW     |False    |         |Phase A active power                                                     |True       |       |
 |Pb                   |float                   |MW     |False    |         |Phase B active power                                                     |True       |       |
@@ -619,9 +635,12 @@
 |technologies            |AssociationsList        |p.u.   |False    |         |List of technologies                                                      |False      |       |
 |scalable                |bool                    |       |False    |         |Is the injection scalable?                                                |False      |       |
 |shift_key               |float                   |       |False    |         |Shift key for net transfer capacity                                       |True       |       |
+|longitude               |float                   |deg    |False    |         |longitude of the injection.                                               |False      |       |
+|latitude                |float                   |deg    |False    |         |latitude of the injection.                                                |False      |       |
 |use_kw                  |bool                    |       |False    |         |Consider the injections in kW and kVAr?                                   |False      |       |
 |conn                    |enum ShuntConnectionType|       |False    |         |Connection type for 3-phase studies                                       |False      |       |
 |rms_model               |DynamicModuleHost       |       |False    |         |RMS dynamic model                                                         |False      |       |
+|bus_pos                 |int                     |       |False    |         |Aid to locate devices on a busbar                                         |False      |       |
 |control_bus             |Bus                     |       |False    |         |Control bus                                                               |True       |       |
 |P                       |float                   |MW     |False    |         |Active power                                                              |True       |       |
 |Pmin                    |float                   |MW     |False    |         |Minimum active power. Used in OPF.                                        |True       |       |
@@ -684,6 +703,8 @@
 |group                   |Branch group        |      |False    |         |Group where this branch belongs                                                  |False      |       |
 |color                   |str                 |      |False    |         |Color to paint the element in the map diagram                                    |False      |       |
 |rms_model               |DynamicModuleHost   |      |False    |         |RMS dynamic model                                                                |False      |       |
+|bus_from_pos            |int                 |      |False    |         |Aid to locate devices on a busbar                                                |False      |       |
+|bus_to_pos              |int                 |      |False    |         |Aid to locate devices on a busbar                                                |False      |       |
 |dispatchable            |bool                |      |False    |         |Is the line power optimizable?                                                   |False      |       |
 |control_mode            |enum HvdcControlType|-     |False    |         |Control type.                                                                    |False      |       |
 |Pset                    |float               |MW    |False    |         |Set power flow.                                                                  |True       |       |
@@ -762,6 +783,8 @@
 |group                          |Branch group       |     |False    |         |Group where this branch belongs                                                                                                                                                                                                          |False      |       |
 |color                          |str                |     |False    |         |Color to paint the element in the map diagram                                                                                                                                                                                            |False      |       |
 |rms_model                      |DynamicModuleHost  |     |False    |         |RMS dynamic model                                                                                                                                                                                                                        |False      |       |
+|bus_from_pos                   |int                |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                        |False      |       |
+|bus_to_pos                     |int                |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                        |False      |       |
 |R                              |float              |p.u. |False    |         |Total positive sequence resistance.                                                                                                                                                                                                      |False      |       |
 |X                              |float              |p.u. |False    |         |Total positive sequence reactance.                                                                                                                                                                                                       |False      |       |
 |B                              |float              |p.u. |False    |         |Total positive sequence shunt susceptance.                                                                                                                                                                                               |False      |       |
@@ -814,9 +837,12 @@
 |technologies       |AssociationsList        |p.u. |False    |         |List of technologies                                           |False      |       |
 |scalable           |bool                    |     |False    |         |Is the injection scalable?                                     |False      |       |
 |shift_key          |float                   |     |False    |         |Shift key for net transfer capacity                            |True       |       |
+|longitude          |float                   |deg  |False    |         |longitude of the injection.                                    |False      |       |
+|latitude           |float                   |deg  |False    |         |latitude of the injection.                                     |False      |       |
 |use_kw             |bool                    |     |False    |         |Consider the injections in kW and kVAr?                        |False      |       |
 |conn               |enum ShuntConnectionType|     |False    |         |Connection type for 3-phase studies                            |False      |       |
 |rms_model          |DynamicModuleHost       |     |False    |         |RMS dynamic model                                              |False      |       |
+|bus_pos            |int                     |     |False    |         |Aid to locate devices on a busbar                              |False      |       |
 |P                  |float                   |MW   |False    |         |Active power                                                   |True       |       |
 |Pa                 |float                   |MW   |False    |         |Phase A active power                                           |True       |       |
 |Pb                 |float                   |MW   |False    |         |Phase B active power                                           |True       |       |
@@ -989,6 +1015,8 @@
 |group                   |Branch group       |     |False    |         |Group where this branch belongs                                                                                                                                                                                                         |False      |       |
 |color                   |str                |     |False    |         |Color to paint the element in the map diagram                                                                                                                                                                                           |False      |       |
 |rms_model               |DynamicModuleHost  |     |False    |         |RMS dynamic model                                                                                                                                                                                                                       |False      |       |
+|bus_from_pos            |int                |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                       |False      |       |
+|bus_to_pos              |int                |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                       |False      |       |
 |R                       |float              |p.u. |False    |         |Total positive sequence resistance.                                                                                                                                                                                                     |False      |       |
 |X                       |float              |p.u. |False    |         |Total positive sequence reactance.                                                                                                                                                                                                      |False      |       |
 |R0                      |float              |p.u. |False    |         |Total zero sequence resistance.                                                                                                                                                                                                         |False      |       |
@@ -1029,9 +1057,12 @@
 |technologies       |AssociationsList        |p.u. |False    |         |List of technologies                                                 |False      |       |
 |scalable           |bool                    |     |False    |         |Is the injection scalable?                                           |False      |       |
 |shift_key          |float                   |     |False    |         |Shift key for net transfer capacity                                  |True       |       |
+|longitude          |float                   |deg  |False    |         |longitude of the injection.                                          |False      |       |
+|latitude           |float                   |deg  |False    |         |latitude of the injection.                                           |False      |       |
 |use_kw             |bool                    |     |False    |         |Consider the injections in kW and kVAr?                              |False      |       |
 |conn               |enum ShuntConnectionType|     |False    |         |Connection type for 3-phase studies                                  |False      |       |
 |rms_model          |DynamicModuleHost       |     |False    |         |RMS dynamic model                                                    |False      |       |
+|bus_pos            |int                     |     |False    |         |Aid to locate devices on a busbar                                    |False      |       |
 |G                  |float                   |MW   |False    |         |Active power                                                         |True       |       |
 |G0                 |float                   |MW   |False    |         |Zero sequence active power of the impedance component at V=1.0 p.u.  |True       |       |
 |Ga                 |float                   |MW   |False    |         |Active power                                                         |True       |       |
@@ -1070,9 +1101,12 @@
 |technologies       |AssociationsList        |p.u. |False    |         |List of technologies                                  |False      |       |
 |scalable           |bool                    |     |False    |         |Is the injection scalable?                            |False      |       |
 |shift_key          |float                   |     |False    |         |Shift key for net transfer capacity                   |True       |       |
+|longitude          |float                   |deg  |False    |         |longitude of the injection.                           |False      |       |
+|latitude           |float                   |deg  |False    |         |latitude of the injection.                            |False      |       |
 |use_kw             |bool                    |     |False    |         |Consider the injections in kW and kVAr?               |False      |       |
 |conn               |enum ShuntConnectionType|     |False    |         |Connection type for 3-phase studies                   |False      |       |
 |rms_model          |DynamicModuleHost       |     |False    |         |RMS dynamic model                                     |False      |       |
+|bus_pos            |int                     |     |False    |         |Aid to locate devices on a busbar                     |False      |       |
 |P                  |float                   |MW   |False    |         |Active power                                          |True       |       |
 |Pa                 |float                   |MW   |False    |         |Phase A active power                                  |True       |       |
 |Pb                 |float                   |MW   |False    |         |Phase B active power                                  |True       |       |
@@ -1140,6 +1174,8 @@
 |group                   |Branch group          |     |False    |         |Group where this branch belongs                                                  |False      |       |
 |color                   |str                   |     |False    |         |Color to paint the element in the map diagram                                    |False      |       |
 |rms_model               |DynamicModuleHost     |     |False    |         |RMS dynamic model                                                                |False      |       |
+|bus_from_pos            |int                   |     |False    |         |Aid to locate devices on a busbar                                                |False      |       |
+|bus_to_pos              |int                   |     |False    |         |Aid to locate devices on a busbar                                                |False      |       |
 |R                       |float                 |pu   |False    |         |Positive-sequence resistance                                                     |False      |       |
 |X                       |float                 |pu   |False    |         |Positive-sequence reactance                                                      |False      |       |
 |retained                |bool                  |     |False    |         |Switch is retained                                                               |False      |       |
@@ -1194,6 +1230,8 @@
 |group                   |Branch group           |     |False    |         |Group where this branch belongs                                                                                                                                                                                                          |False      |       |
 |color                   |str                    |     |False    |         |Color to paint the element in the map diagram                                                                                                                                                                                            |False      |       |
 |rms_model               |DynamicModuleHost      |     |False    |         |RMS dynamic model                                                                                                                                                                                                                        |False      |       |
+|bus_from_pos            |int                    |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                        |False      |       |
+|bus_to_pos              |int                    |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                        |False      |       |
 |R                       |float                  |p.u. |False    |         |Total positive sequence resistance.                                                                                                                                                                                                      |False      |       |
 |X                       |float                  |p.u. |False    |         |Total positive sequence reactance.                                                                                                                                                                                                       |False      |       |
 |G                       |float                  |p.u. |False    |         |Total positive sequence shunt conductance.                                                                                                                                                                                               |False      |       |
@@ -1343,6 +1381,8 @@
 |group                   |Branch group       |     |False    |         |Group where this branch belongs                                                  |False      |       |
 |color                   |str                |     |False    |         |Color to paint the element in the map diagram                                    |False      |       |
 |rms_model               |DynamicModuleHost  |     |False    |         |RMS dynamic model                                                                |False      |       |
+|bus_from_pos            |int                |     |False    |         |Aid to locate devices on a busbar                                                |False      |       |
+|bus_to_pos              |int                |     |False    |         |Aid to locate devices on a busbar                                                |False      |       |
 |R                       |float              |p.u. |False    |         |Series positive sequence resistance.                                             |False      |       |
 |X                       |float              |p.u. |False    |         |Series positive sequence reactance.                                              |False      |       |
 |Rsh                     |float              |p.u. |False    |         |Shunt positive sequence resistance.                                              |False      |       |
@@ -1411,6 +1451,8 @@
 |group                   |Branch group             |         |False    |         |Group where this branch belongs                                                  |False      |       |
 |color                   |str                      |         |False    |         |Color to paint the element in the map diagram                                    |False      |       |
 |rms_model               |DynamicModuleHost        |         |False    |         |RMS dynamic model                                                                |False      |       |
+|bus_from_pos            |int                      |         |False    |         |Aid to locate devices on a busbar                                                |False      |       |
+|bus_to_pos              |int                      |         |False    |         |Aid to locate devices on a busbar                                                |False      |       |
 |bus_dc_n                |Bus                      |         |False    |         |DC negative bus                                                                  |False      |       |
 |alpha1                  |float                    |         |False    |         |Losses constant parameter (IEC 62751-2 loss Correction).                         |False      |       |
 |alpha2                  |float                    |         |False    |         |Losses linear parameter (IEC 62751-2 loss Correction).                           |False      |       |
@@ -1473,6 +1515,8 @@
 |group                   |Branch group           |     |False    |         |Group where this branch belongs                                                                                                                                                                                                          |False      |       |
 |color                   |str                    |     |False    |         |Color to paint the element in the map diagram                                                                                                                                                                                            |False      |       |
 |rms_model               |DynamicModuleHost      |     |False    |         |RMS dynamic model                                                                                                                                                                                                                        |False      |       |
+|bus_from_pos            |int                    |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                        |False      |       |
+|bus_to_pos              |int                    |     |False    |         |Aid to locate devices on a busbar                                                                                                                                                                                                        |False      |       |
 |R                       |float                  |p.u. |False    |         |Total positive sequence resistance.                                                                                                                                                                                                      |False      |       |
 |X                       |float                  |p.u. |False    |         |Total positive sequence reactance.                                                                                                                                                                                                       |False      |       |
 |G                       |float                  |p.u. |False    |         |Total positive sequence shunt conductance.                                                                                                                                                                                               |False      |       |

@@ -25,7 +25,6 @@ from VeraGridEngine.enumerations import TapModuleControl, TapPhaseControl
 from VeraGridEngine.enumerations import SolverType
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 
-
 from VeraGridEngine.basic_structures import Logger
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
@@ -34,7 +33,6 @@ if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Simulations.LinearFactors.linear_analysis_options import LinearAnalysisOptions
     from VeraGridEngine.Simulations.ContingencyAnalysis.contingency_analysis_options import ContingencyAnalysisOptions
     from VeraGridEngine.Simulations.ContingencyAnalysis.contingency_analysis_results import ContingencyAnalysisResults
-
 
 
 def get_gslv_mip_solvers_list() -> List[str]:
@@ -319,13 +317,13 @@ def add_municipalities(circuit: MultiCircuit,
     return d
 
 
-def convert_region(country: dev.Municipality) -> "pg.Municipality":
+def convert_region(country: dev.Municipality) -> "pg.Region":
     """
 
     :param country:
     :return:
     """
-    return pg.Municipality(idtag=country.idtag, code=str(country.code), name=country.name)
+    return pg.Region(idtag=country.idtag, code=str(country.code), name=country.name)
 
 
 def add_regions(circuit: MultiCircuit,
@@ -676,7 +674,7 @@ def convert_bus(elm: dev.Bus, n_time: int,
     :return:
     """
     bus = pg.Bus(nt=n_time,
-                 name=elm.name,
+                 name=str(elm.name),
                  idtag=elm.idtag,
                  code=str(elm.code),
                  Vnom=elm.Vnom,
@@ -781,7 +779,7 @@ def convert_load(k: int, elm: dev.Load, bus_dict: Dict[str, "pg.Bus"], n_time: i
 
     load = pg.Load(
         nt=n_time,
-        bus=bus_dict[elm.bus.idtag],
+        bus=None if elm.bus is None else bus_dict[elm.bus.idtag],
         name=elm.name,
         idtag=elm.idtag,
         code=str(elm.code),
@@ -912,7 +910,7 @@ def convert_static_generator(elm: dev.StaticGenerator,
         idtag=elm.idtag,
         code=str(elm.code),
         name=elm.name,
-        calc_node=bus_dict[elm.bus.idtag],
+        bus=None if elm.bus is None else bus_dict[elm.bus.idtag],
         nt=n_time,
         P=elm.P,
         Q=elm.Q,
@@ -984,7 +982,7 @@ def convert_shunt(elm: dev.Shunt, bus_dict: Dict[str, "pg.Bus"], n_time: int,
     """
     sh = pg.Shunt(
         nt=n_time,
-        bus=bus_dict[elm.bus.idtag],
+        bus=None if elm.bus is None else bus_dict[elm.bus.idtag],
         name=elm.name,
         idtag=elm.idtag,
         code=str(elm.code),
@@ -1062,7 +1060,7 @@ def convert_generator(k: int, elm: dev.Generator, bus_dict: Dict[str, "pg.Bus"],
     """
     gen = pg.Generator(
         nt=n_time,
-        bus=bus_dict[elm.bus.idtag],
+        bus=None if elm.bus is None else bus_dict[elm.bus.idtag],
         name=elm.name,
         idtag=elm.idtag,
         active=elm.active,
@@ -1183,7 +1181,7 @@ def convert_battery(k: int, elm: dev.Battery, bus_dict: Dict[str, "pg.Bus"], n_t
     """
     gen = pg.Battery(
         nt=n_time,
-        bus=bus_dict[elm.bus.idtag],
+        bus=None if elm.bus is None else bus_dict[elm.bus.idtag],
         name=elm.name,
         idtag=elm.idtag,
         P=elm.P,
@@ -2496,6 +2494,37 @@ def gslv_contingencies(circuit: MultiCircuit,
                                logger=logger)
 
     return res
+
+
+def gslv_linear_matrices(circuit: MultiCircuit,
+                         distributed_slack=False,
+                         correctValues=False,
+                         override_branch_controls=False) -> "pg.LinearAnalysis":
+    """
+    Newton linear analysis
+    :param circuit: MultiCircuit instance
+    :param distributed_slack: distribute the PTDF slack
+    :param correctValues: Correct nonsense values (outsie -1, 1) interval
+    :param override_branch_controls: Override branch controls
+    :return: Newton LinearAnalysisMatrices object
+    """
+    gslv_circuit, _ = to_gslv(circuit=circuit,
+                              use_time_series=False,
+                              override_branch_controls=override_branch_controls)
+
+    options = pg.LinearAnalysisOptions(distributeSlack=distributed_slack,
+                                       correctValues=correctValues,
+                                       ptdfThreshold=0.001,
+                                       lodfThreshold=0.001)
+
+    logger = pg.Logger()
+    nc = pg.compile(grid=gslv_circuit, logger=logger, t_idx=0)
+
+    results = pg.LinearAnalysis(nc=nc,
+                                distributed_slack_=distributed_slack,
+                                correct_values_=correctValues, )
+
+    return results
 
 
 def CheckArr(arr: Vec, arr_expected: Vec, tol: float, name: str, test: str, verbose=False):

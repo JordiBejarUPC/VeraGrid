@@ -293,7 +293,7 @@ class StateEstimation(DriverTemplate):
                 if unobservable_buses and self.options.add_pseudo_measurements:
                     se_input_island = add_pseudo_measurements_for_unobservable_buses(bus_dict=bus_dict,
                                                                                      unobservable_buses=unobservable_buses,
-                                                                                     se_input=se_input, V=V,
+                                                                                     se_input=se_input_island, V=V,
                                                                                      Ybus=adm.Ybus,
                                                                                      Cf=conn.Cf,
                                                                                      Ct=conn.Ct,
@@ -415,14 +415,16 @@ class StateEstimation(DriverTemplate):
 
             # Scale power results from per-unit to MVA before applying
             island_sbase = island.Sbase
-            solution.Scalc *= island_sbase
+            if solution is not None:
+                solution.Scalc *= island_sbase
 
-            self.results.apply_from_island(
-                results=solution,
-                b_idx=island.bus_data.original_idx,
-                br_idx=island.passive_branch_data.original_idx,
-                hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.vsc_data.original_idx
-            )
+                self.results.apply_from_island(
+                    results=solution,
+                    b_idx=island.bus_data.original_idx,
+                    br_idx=island.passive_branch_data.original_idx,
+                    hvdc_idx=island.hvdc_data.original_idx,
+                    vsc_idx=island.vsc_data.original_idx
+                )
+            # export unobservable buses, bus_contrib and/or measurement profiling to json
 
         self.toc()

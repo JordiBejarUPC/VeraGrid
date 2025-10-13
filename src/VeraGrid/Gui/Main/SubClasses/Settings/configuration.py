@@ -263,6 +263,8 @@ class ConfigurationMain(ResultsMain):
                 "add_opf_report": self.ui.addOptimalPowerFlowReportCheckBox,
                 "robust_mip": self.ui.fixOpfCheckBox,
                 "save_mip": self.ui.save_mip_checkBox,
+                "use_glsk_as_cost": self.ui.useGslkAsCostsOpfCheckBox,
+                "add_losses_approximation": self.ui.approximateLossesOpfCheckBox,
                 "ips_method": self.ui.ips_method_comboBox,
                 "ips_tolerance": self.ui.ips_tolerance_spinBox,
                 "ips_iterations": self.ui.ips_iterations_spinBox,
@@ -425,7 +427,7 @@ class ConfigurationMain(ResultsMain):
 
         add_menu_entry(menu=self.ui.menuplugins,
                        text="Reload",
-                       icon_path=":/Icons/icons/undo.svg",
+                       icon_path=":/Icons/icons/undo.png",
                        function_ptr=self.add_plugins)
 
         self.plugins_info.read()  # force refresh
@@ -451,7 +453,7 @@ class ConfigurationMain(ResultsMain):
                 add_menu_entry(
                     menu=self.ui.menuplugins,
                     text=plugin_info.name,
-                    icon_path=":/Icons/icons/plugin.svg",
+                    icon_path=":/Icons/icons/plugin.png",
                     icon_pixmap=plugin_info.icon,
                     function_ptr=lambda: self.launch_plugin(plugin_info.main_fcn)
                 )
